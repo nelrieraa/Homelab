@@ -2,7 +2,7 @@
 
 # 🖥️ HomeLab Server en Hardware Legacy (32-bit)
 
-**Transformando un portátil antiguo de 32 bits y 1 GB de RAM en un servidor doméstico seguro, autónomo, monitorizado y de bajo consumo con Debian 12.**
+**Transformando un portátil antiguo de 32 bits y 1 GB de RAM en un servidor doméstico seguro, autónomo, respaldado y monitorizado con Debian 12.**
 
 ![Debian](https://img.shields.io/badge/OS-Debian%2012%20(32--bit)-A81D33?style=for-the-badge&logo=debian&logoColor=white)
 ![Pi-hole](https://img.shields.io/badge/DNS%20%26%20DHCP-Pi--hole%20v6-96060C?style=for-the-badge&logo=pihole&logoColor=white)
@@ -10,7 +10,7 @@
 ![WireGuard](https://img.shields.io/badge/VPN-WireGuard%20%2B%20DuckDNS-88171A?style=for-the-badge&logo=wireguard&logoColor=white)
 ![Samba](https://img.shields.io/badge/NAS-Samba%20SMB-E95420?style=for-the-badge&logo=linux&logoColor=white)
 ![Cockpit](https://img.shields.io/badge/Admin-Cockpit-0066CC?style=for-the-badge&logo=redhat&logoColor=white)
-![Security](https://img.shields.io/badge/Security-UFW%20%2B%20Fail2ban-2EA043?style=for-the-badge&logo=gnuprivacyguard&logoColor=white)
+![Security](https://img.shields.io/badge/Security-UFW%20%2B%20Fail2ban%20%2B%20SSH%20Ed25519-2EA043?style=for-the-badge&logo=gnuprivacyguard&logoColor=white)
 ![Telegram](https://img.shields.io/badge/Alerts-Telegram%20Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)
 
 </div>
@@ -19,9 +19,9 @@
 
 ## 📋 Descripción del Proyecto
 
-Este proyecto documenta el despliegue completo de un servidor **HomeLab *headless*** sobre un portátil reciclado de arquitectura `i386` (32 bits) con recursos muy limitados (**1 GB de RAM**), apostando por servicios nativos en Debian frente a contenedores pesados.
+Este proyecto documenta el despliegue completo de un servidor **HomeLab *headless*** sobre un portátil reciclado de arquitectura `i386` (32 bits) con recursos muy limitados (**1 GB de RAM**), apostando por servicios nativos de Debian en lugar de contenedores pesados.
 
-El objetivo es centralizar la gestión de red doméstica, eliminar publicidad y rastreadores a nivel de red, garantizar privacidad DNS sin intermediarios, ofrecer almacenamiento compartido en LAN, permitir acceso cifrado desde el exterior con DDNS y contar con administración visual y alertas en tiempo real —todo ello manteniendo un consumo en reposo inferior al **25 % de RAM** y **0 B de swap**.
+El servidor centraliza la gestión de red doméstica (DHCP + DNS recursivo con bloqueo de publicidad y rastreadores), ofrece almacenamiento compartido en LAN, proporciona acceso cifrado desde el exterior con DDNS, cuenta con endurecimiento SSH, panel web bajo demanda, alertas en tiempo real por Telegram y copias de seguridad automáticas —manteniendo un consumo en reposo inferior al **25 % de RAM** y **0 B de swap**.
 
 ---
 
@@ -34,6 +34,7 @@ El objetivo es centralizar la gestión de red doméstica, eliminar publicidad y 
 | **Memoria RAM** | 989 Mi totales (**~222 Mi usados** / **~767 Mi disponibles** / **0 B Swap**) |
 | **Interfaz de Red** | Fast Ethernet `enp1s0` (IP estática `192.168.1.200/24`) |
 | **Interfaz VPN & DDNS** | WireGuard `wg0` (`10.19.174.1/24` — `51820/UDP`) + DuckDNS |
+| **Acceso y Seguridad** | SSH solo por clave `ed25519` + UFW (`deny incoming`) + Fail2ban |
 | **Adaptación Hardware** | Tapa ignorada vía `systemd-logind` y teclado PS/2 dañado anulado vía kernel |
 
 ---
@@ -56,27 +57,27 @@ Debido a las limitaciones del router del ISP (Livebox 6) para personalizar DNS l
            ┌────────────────┴────────────────┐
            │      Red Local (192.168.1.0/24) │
            ▼                                 ▼
-┌──────────────────────┐         ┌──────────────────────────────────┐
-│  Dispositivos LAN    │◄──DHCP──┤     Servidor HomeLab Debian      │
-│  PCs, Móviles, TVs   │──DNS───►│          192.168.1.200           │
-│                      │──SMB───►│                                  │
-│                      │──:9090─►│  • UFW + Fail2ban (Escudo)       │
-└──────────────────────┘         │  • Pi-hole v6 (DHCP + Filtros)   │
-                                 │       └──► Unbound (127.0.0.1)   │
-                                 │  • Samba (NAS /srv/compartido)   │
-                                 │  • WireGuard (wg0 10.19.174.x)   │
-                                 │  • Cockpit (:9090 bajo demanda)  │
-                                 │  • MOTD + DuckDNS + Telegram Bot │
-                                 └────────────────▲─────────────────┘
-                                                  │
-                              ┌───────────────────┴───────────────────┐
-                              │                                       │
-                 (Túnel cifrado 4G/5G / Wi-Fi)           (Alertas SSH / Ban / Boot)
-                              │                                       ▼
-                  ┌───────────────────────┐              ┌─────────────────────────┐
-                  │   Clientes Remotos    │              │   Bot de Telegram API   │
-                  │  (iPhone / Portátil)  │              │  (Notificaciones Push)  │
-                  └───────────────────────┘              └─────────────────────────┘
+┌──────────────────────┐         ┌──────────────────────────────────────┐
+│  Dispositivos LAN    │◄──DHCP──┤      Servidor HomeLab Debian 12      │
+│  PCs, Móviles, TVs   │──DNS───►│            192.168.1.200             │
+│                      │──SMB───►│                                      │
+│                      │──:9090─►│  • UFW + Fail2ban + SSH (ed25519)    │
+└──────────────────────┘         │  • Pi-hole v6 (DHCP + HaGeZi Pro)    │
+                                 │       └──► Unbound (127.0.0.1:5335)  │
+                                 │  • Samba (NAS /srv/compartido)       │
+                                 │  • WireGuard (wg0 10.19.174.x)       │
+                                 │  • Cockpit (:9090 bajo demanda)      │
+                                 │  • Cron: DuckDNS + Backups + Alerts  │
+                                 └──────────────────▲───────────────────┘
+                                                    │
+                              ┌─────────────────────┴─────────────────────┐
+                              │                                           │
+                 (Túnel cifrado 4G/5G / Wi-Fi)             (SSH / Ban / Boot / Backup)
+                              │                                           ▼
+                  ┌───────────────────────┐                  ┌─────────────────────────┐
+                  │   Clientes Remotos    │                  │   Bot de Telegram API   │
+                  │  (iPhone / Portátil)  │                  │  (Notificaciones Push)  │
+                  └───────────────────────┘                  └─────────────────────────┘
 ```
 
 ---
@@ -91,8 +92,9 @@ Debido a las limitaciones del router del ISP (Livebox 6) para personalizar DNS l
 | **`wg-quick@wg0`** | VPN WireGuard (acceso LAN + bloqueo de anuncios en 4G/5G) | `51820/UDP` (kernel) | ~0 MiB | 🟢 `active` |
 | **`ufw`** | Cortafuegos *stateful* (política restrictiva *deny incoming*) | N/A | ~0 MiB | 🟢 `active` |
 | **`fail2ban`** | Prevención de fuerza bruta SSH (`systemd`) + aviso a Telegram | `22/TCP` | Residente ligero | 🟢 `active` |
+| **`ssh` (Hardened)** | Acceso administrativo exclusivo con claves `ed25519` | `22/TCP` (solo LAN/VPN) | Residente ligero | 🟢 `active` |
 | **`cockpit.socket`** | Panel web de administración Linux (*socket activation*) | `9090/TCP` (solo LAN/VPN) | 0 MiB (bajo demanda) | 🟢 `active` |
-| **DuckDNS + Telegram + MOTD** | Actualización DDNS, alertas de seguridad/arranque y estado SSH | `cron` / PAM / login | 0 MiB (puntual) | 🟢 `active` |
+| **Automatización Sysadmin** | DuckDNS, MOTD, alertas Telegram y backups semanales | `cron` / PAM / login | 0 MiB (puntual) | 🟢 `active` |
 
 ---
 
@@ -170,7 +172,7 @@ dig pi-hole.net @127.0.0.1 -p 5335
 
 ### 3. Almacenamiento en Red con Samba (NAS)
 
-Carpeta compartida accesible en red local y a través de la VPN en `\\192.168.1.200\Compartido` con autenticación por usuario.
+Carpeta compartida accesible en red local y a través de la VPN en `\\192.168.1.200\Compartido` con autenticación por usuario. También aloja la subcarpeta `/srv/compartido/backups` para facilitar el volcado externo de copias de seguridad.
 
 <details>
 <summary><strong>📄 Ver bloque de configuración en <code>/etc/samba/smb.conf</code></strong></summary>
@@ -207,7 +209,7 @@ Desplegado mediante **PiVPN** sobre `wg0` (`10.19.174.0/24`) y respaldado por **
 * Endpoint configurado con dominio dinámico (`TU_DOMINIO.duckdns.org:51820`), actualizado también en `/etc/pivpn/wireguard/setupVars.conf` (`pivpnHOST=TU_DOMINIO.duckdns.org`).
 
 <details>
-<summary><strong>📄 Ver script y tarea programada de DuckDNS (<code>/opt/duckdns/duck.sh</code>)</strong></summary>
+<summary><strong>📄 Ver script de DuckDNS (<code>/opt/duckdns/duck.sh</code>)</strong></summary>
 
 ```bash
 #!/bin/bash
@@ -216,16 +218,27 @@ curl -s "[https://www.duckdns.org/update?domains=TU_DOMINIO&token=TU_TOKEN_DUCKD
 
 ```bash
 sudo chmod 700 /opt/duckdns/duck.sh
-
-# En sudo crontab -e (actualización cada 5 minutos)
-*/5 * * * * /opt/duckdns/duck.sh >/dev/null 2>&1
 ```
 
 </details>
 
 ---
 
-### 5. Endurecimiento y Seguridad (UFW + Fail2ban)
+### 5. Endurecimiento y Seguridad (SSH Ed25519 + UFW + Fail2ban)
+
+#### Acceso SSH exclusivo con claves `ed25519`
+Configuración modular en `/etc/ssh/sshd_config.d/99-hardening.conf` deshabilitando el inicio de sesión por contraseña y el acceso directo como `root`:
+
+```text
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+```
+
+```bash
+sudo sshd -t && sudo systemctl reload ssh
+```
 
 #### Reglas del Firewall (UFW)
 Política por defecto de denegación entrante (`deny incoming`), limitando todos los servicios internos y de administración a la subred local y al túnel VPN:
@@ -273,10 +286,10 @@ action  = %(action_)s
 
 ---
 
-### 6. Administración Sysadmin, MOTD y Alertas por Telegram
+### 6. Administración Sysadmin, Alertas por Telegram y Backups
 
 #### Cockpit (Panel Web bajo demanda)
-Instalado sin paquetes recomendados (`--no-install-recommends`) para evitar conflictos con la red estática y activar únicamente el *socket* (`cockpit.socket`): consume **0 MiB** en reposo y se apaga automáticamente tras cerrar la sesión web en `https://192.168.1.200:9090`.
+Instalado sin paquetes recomendados (`--no-install-recommends`) para evitar conflictos con la red estática y activar únicamente el *socket* (`cockpit.socket`): consume **0 MiB** en reposo y se cierra automáticamente al abandonar `https://192.168.1.200:9090`.
 
 ```bash
 sudo apt update && sudo apt install --no-install-recommends cockpit -y
@@ -284,7 +297,7 @@ sudo systemctl enable --now cockpit.socket
 ```
 
 #### MOTD Personalizado al iniciar sesión SSH
-Script ligero en `/etc/update-motd.d/99-homelab` que muestra *uptime*, consumo de RAM, espacio en disco y el estado de los 7 servicios clave cada vez que se abre una terminal SSH.
+Script ligero en `/etc/update-motd.d/99-homelab` que muestra *uptime*, consumo de RAM, espacio en disco y estado de los 7 servicios clave en cada inicio de sesión SSH.
 
 <details>
 <summary><strong>📄 Ver script de MOTD (<code>/etc/update-motd.d/99-homelab</code>)</strong></summary>
@@ -306,15 +319,16 @@ echo ""
 
 </details>
 
-#### Sistema de Alertas en Tiempo Real por Telegram (0 MiB RAM)
-Un bot propio envía notificaciones push al móvil ante tres eventos críticos mediante un único script central protegido (`chmod 700`):
+#### Alertas en Tiempo Real por Telegram (0 MiB RAM)
+Un bot propio notifica al móvil ante cuatro eventos clave mediante un único script central protegido (`chmod 700`):
 
-1. **Accesos SSH:** Disparado desde `/etc/pam.d/sshd` con `pam_exec.so` en modo `optional` y en segundo plano (`&`) para no bloquear nunca un inicio de sesión si fallase internet.
-2. **Baneos de Fail2ban:** Acción personalizada `/etc/fail2ban/action.d/telegram.conf` que informa de la IP bloqueada y el número de intentos fallidos.
-3. **Arranque tras cortes de luz o reinicios:** Tarea `@reboot` en el `crontab` de `root` con espera de 25 segundos para garantizar red activa antes del envío.
+1. **Accesos SSH:** Disparado desde `/etc/pam.d/sshd` con `pam_exec.so` en modo `optional` y en segundo plano (`&`) para no bloquear nunca una sesión si fallase internet.
+2. **Baneos de Fail2ban:** Acción personalizada `/etc/fail2ban/action.d/telegram.conf` con IP bloqueada y número de intentos.
+3. **Arranque tras cortes de luz o reinicios:** Tarea `@reboot` en `cron` con espera de 25 segundos.
+4. **Resultado de copias de seguridad:** Aviso con el tamaño del archivo generado o alerta inmediata en caso de error.
 
 <details>
-<summary><strong>📄 Ver scripts de alertas de Telegram y configuración de <code>cron</code> / PAM / Fail2ban</strong></summary>
+<summary><strong>📄 Ver scripts de Telegram y acción de Fail2ban</strong></summary>
 
 **Script central (`/usr/local/bin/tg-notify.sh`):**
 ```bash
@@ -351,10 +365,55 @@ actionban = /usr/local/bin/tg-notify.sh "🚫 Fail2ban [<name>] bloqueó la IP <
 actionunban =
 ```
 
+</details>
+
+#### Copias de Seguridad Semanales con Rotación
+El script `/usr/local/bin/homelab-backup.sh` empaqueta toda la configuración crítica (Pi-hole sin la base de datos pesada de historial `pihole-FTL.db`, Unbound, WireGuard/PiVPN, Samba, UFW, Fail2ban, GRUB, MOTD, SSH, DuckDNS y scripts de Telegram), verifica la integridad del `.tar.gz`, conserva únicamente las **4 copias más recientes** en `/srv/compartido/backups` y envía el estado por Telegram.
+
+<details>
+<summary><strong>📄 Ver script de backups (<code>/usr/local/bin/homelab-backup.sh</code>) y <code>crontab</code> completo</strong></summary>
+
+```bash
+#!/bin/bash
+BACKUP_DIR="/srv/compartido/backups"
+FECHA=$(date '+%Y-%m-%d_%H-%M')
+ARCHIVO="${BACKUP_DIR}/homelab-backup-${FECHA}.tar.gz"
+
+tar -czf "$ARCHIVO" \
+    --ignore-failed-read \
+    --exclude='/etc/pihole/pihole-FTL.db' \
+    /etc/pihole \
+    /etc/unbound/unbound.conf.d \
+    /etc/wireguard \
+    /etc/pivpn \
+    /etc/samba/smb.conf \
+    /etc/fail2ban/jail.local \
+    /etc/fail2ban/action.d/telegram.conf \
+    /etc/ufw \
+    /etc/default/grub \
+    /etc/update-motd.d/99-homelab \
+    /etc/ssh/sshd_config.d \
+    /opt/duckdns \
+    /usr/local/bin/tg-notify.sh \
+    /usr/local/bin/tg-ssh-alert.sh 2>/dev/null
+
+if tar -tzf "$ARCHIVO" >/dev/null 2>&1; then
+    chown servidor:servidor "$ARCHIVO"
+    chmod 640 "$ARCHIVO"
+    ls -1t "${BACKUP_DIR}"/homelab-backup-*.tar.gz | tail -n +5 | xargs -r rm -f
+    PESO=$(du -h "$ARCHIVO" | cut -f1)
+    /usr/local/bin/tg-notify.sh "💾 Backup del HomeLab completado (${PESO}): $(basename "$ARCHIVO")"
+else
+    rm -f "$ARCHIVO"
+    /usr/local/bin/tg-notify.sh "❌ Error al generar el backup del HomeLab."
+fi
+```
+
 **Tareas programadas (`sudo crontab -e`):**
 ```text
 */5 * * * * /opt/duckdns/duck.sh >/dev/null 2>&1
 @reboot sleep 25 && /usr/local/bin/tg-notify.sh "✅ HomeLab encendido y conectado ($(date +\%d/\%m/\%Y\ \%H:\%M))."
+0 4 * * 0 /usr/local/bin/homelab-backup.sh >/dev/null 2>&1
 ```
 
 </details>
@@ -387,16 +446,25 @@ active
 ## 🧠 Retos Técnicos Resueltos
 
 * **Bloqueo en el arranque desatendido:** El teclado interno dañado enviaba pulsaciones fantasma que detenían la cuenta atrás de GRUB. Solucionado anulando el temporizador (`GRUB_TIMEOUT=0`) y deshabilitando el bus PS/2 del teclado en el kernel (`i8042.nokbd`) sin afectar periféricos USB.
-* **Optimización en 1 GB de RAM:** Uso exclusivo de servicios nativos de Debian, selección de **HaGeZi Multi Pro** en formato Adblock en lugar de apilar listas redundantes y despliegue de **Cockpit** con `--no-install-recommends` vía *socket activation* para no consumir RAM ni CPU en segundo plano.
+* **Optimización en 1 GB de RAM:** Uso exclusivo de servicios nativos de Debian, selección de **HaGeZi Multi Pro** en formato Adblock en lugar de apilar listas redundantes y despliegue de **Cockpit** con `--no-install-recommends` vía *socket activation* para mantener 0 MiB de consumo en reposo.
 * **Integración VPN + Firewall + DDNS:** Configuración explícita de `ufw route allow in on wg0 out on enp1s0`, *Permit all origins* en Pi-hole, bloqueo de fugas IPv6 en clientes móviles y actualización automática de IP mediante DuckDNS cada 5 minutos.
-* **Alertas no bloqueantes y compatibilidad en Debian 12:** Ajuste de Fail2ban a `backend = systemd` y ejecución de notificaciones SSH mediante `pam_exec.so` en modo `optional` y en segundo plano para garantizar resiliencia ante caídas de red.
+* **Seguridad y resiliencia en producción:** Endurecimiento modular de OpenSSH (`ed25519` obligatorio), Fail2ban sobre `backend = systemd`, notificaciones PAM no bloqueantes y backups verificados con rotación automática.
 
 ---
 
-## 🚀 Roadmap de Mejoras
+## 🚀 Roadmap
 
-- [x] Configuración de DNS dinámico (**DuckDNS**) integrada con WireGuard.
-- [x] Panel de administración web bajo demanda (**Cockpit**) y **MOTD** personalizado.
-- [x] Sistema de alertas en tiempo real por **Telegram** (SSH, Fail2ban y `@reboot`).
-- [ ] Autenticación SSH exclusiva mediante claves `ed25519` y desactivación del acceso por contraseña.
-- [ ] Script automatizado de copias de seguridad de `/etc` y configuración de Pi-hole (`Teleporter`).
+### Completado
+- [x] Pi-hole v6 (DHCP/DNS) + Unbound recursivo con DNSSEC y listas HaGeZi Pro.
+- [x] Almacenamiento compartido en red local y VPN mediante Samba.
+- [x] Acceso remoto cifrado con WireGuard (PiVPN) + DDNS automático con DuckDNS.
+- [x] Panel web de administración bajo demanda (Cockpit) y MOTD personalizado.
+- [x] Sistema de alertas en tiempo real por Telegram (SSH, Fail2ban, `@reboot` y backups).
+- [x] Autenticación SSH exclusiva mediante claves `ed25519` y desactivación de contraseñas.
+- [x] Copias de seguridad semanales automatizadas con verificación y rotación.
+
+### Próximas Ideas
+- [ ] Activación de `zram-tools` para compresión de memoria en RAM.
+- [ ] Nube web privada / acceso HTTP-WebDAV sobre `/srv/compartido` (FileBrowser / Nginx).
+- [ ] Sincronización automática entre dispositivos (Syncthing) o servidor multimedia ligero (MiniDLNA).
+- [ ] Wake-on-LAN remoto a través de WireGuard para encender equipos de la LAN.
